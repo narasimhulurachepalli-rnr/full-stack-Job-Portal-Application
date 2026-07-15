@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Applications | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Application Management</h1>
+            <p id="page-subtitle">Track your career applications and pipelines</p>
+        </div>
+
+        <div class="glass-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 12px;">
+                <h2 id="table-title">Applications List</h2>
+                <div class="badge badge-applied" id="role-badge">Role: Guest</div>
+            </div>
+
+            <div class="table-container">
+                <table class="table" id="applications-table">
+                    <thead>
+                        <tr id="table-headers">
+                            <th>ID</th>
+                            <th>Candidate Name</th>
+                            <th>Company Name</th>
+                            <th>Job Title</th>
+                            <th>Applied Date</th>
+                            <th>Resume</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applications-list">
+                        <tr>
+                            <td colspan="8" style="text-align: center; color: var(--text-secondary);">Loading applications...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Application Modal -->
+    <div class="modal" id="edit-app-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3>Update Application Status</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="edit-app-form" onsubmit="saveAppStatus(event)">
+                <input type="hidden" id="edit-app-id">
+                <div class="form-group">
+                    <label>Candidate Name</label>
+                    <input type="text" class="form-control" id="edit-app-candidate" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Job Title</label>
+                    <input type="text" class="form-control" id="edit-app-job" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Application Status</label>
+                    <select class="form-control" id="edit-app-status">
+                        <option value="Applied">Applied</option>
+                        <option value="Shortlisted">Shortlisted</option>
+                        <option value="Interview Scheduled">Interview Scheduled</option>
+                        <option value="Selected">Selected</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Save Updates</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const { role, user } = getLoginSession();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!role) {
+                showToast('Please log in to view applications', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1000);
+                return;
+            }
+
+            // Update badge and text
+            const badge = document.getElementById('role-badge');
+            badge.innerText = `Role: ${role.toUpperCase()}`;
+            badge.className = `badge badge-${role === 'admin' ? 'rejected' : 'applied'}`;
+            
+            loadApplications();
+        });
+
+        async function loadApplications() {
+            let endpoint = '/applications/';
+            
+            // Filter applications by role
+            if (role === 'candidate') {
+                endpoint += `?candidate_id=${user.candidate_id}`;
+                document.getElementById('page-subtitle').innerText = "Review and track the progress of jobs you've applied to";
+            } else if (role === 'employer') {
+                endpoint += `?company_name=${user.company_name}`;
+                document.getElementById('page-subtitle').innerText = `Manage incoming applicants for ${user.company_name}`;
+            } else if (role === 'admin') {
+                document.getElementById('page-subtitle').innerText = "Global Administrator panel to view and modify all applications";
+            }
+
+            try {
+                const apps = await apiFetch(endpoint);
+                const tbody = document.getElementById('applications-list');
+                
+                if (apps.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-secondary);">No applications found.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = apps.map(app => {
+                    // Actions column depending on role
+                    let actionsHTML = '';
+                    if (role === 'employer' || role === 'admin') {
+                        actionsHTML = `
+                            <button class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.8rem;" onclick="triggerEditModal(${app.application_id}, '${app.candidate_name}', '${app.job_title}', '${app.application_status}')">📝 Status</button>
+                        `;
+                    }
+                    if (role === 'admin') {
+                        actionsHTML += `
+                            <button class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 0.8rem; margin-left: 4px;" onclick="deleteApplication(${app.application_id})">🗑️ Delete</button>
+                        `;
+                    }
+                    if (role === 'candidate') {
+                        actionsHTML = `<span style="color: var(--text-muted); font-size: 0.85rem;">No actions available</span>`;
+                    }
+
+                    // Resume Link
+                    const resumeUrl = `${API_BASE_URL}/applications/download/${app.application_id}/`;
+                    const resumeLink = `<a href="${resumeUrl}" target="_blank" style="color: var(--accent-hover); font-weight: 500; display: inline-flex; align-items: center; gap: 4px;">📄 Download</a>`;
+
+                    // Status Badge Class
+                    let badgeClass = 'badge-applied';
+                    if (app.application_status === 'Shortlisted') badgeClass = 'badge-shortlisted';
+                    if (app.application_status === 'Interview Scheduled') badgeClass = 'badge-scheduled';
+                    if (app.application_status === 'Selected') badgeClass = 'badge-selected';
+                    if (app.application_status === 'Rejected') badgeClass = 'badge-rejected';
+
+                    return `
+                        <tr>
+                            <td>#${app.application_id}</td>
+                            <td><strong>${app.candidate_name}</strong></td>
+                            <td>${app.company_name}</td>
+                            <td>${app.job_title}</td>
+                            <td>${app.applied_date}</td>
+                            <td>${resumeLink}</td>
+                            <td><span class="badge ${badgeClass}">${app.application_status}</span></td>
+                            <td>${actionsHTML}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch(e) {
+                showToast('Failed to load applications list', 'error');
+            }
+        }
+
+        function triggerEditModal(id, candidateName, jobTitle, currentStatus) {
+            document.getElementById('edit-app-id').value = id;
+            document.getElementById('edit-app-candidate').value = candidateName;
+            document.getElementById('edit-app-job').value = jobTitle;
+            document.getElementById('edit-app-status').value = currentStatus;
+            openModal('edit-app-modal');
+        }
+
+        async function saveAppStatus(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-app-id').value;
+            const newStatus = document.getElementById('edit-app-status').value;
+
+            try {
+                await apiFetch(`/applications/update/${id}/`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ application_status: newStatus })
+                });
+                showToast('Application status updated successfully!', 'success');
+                closeModal('edit-app-modal');
+                loadApplications();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function deleteApplication(id) {
+            if (!confirm('Are you sure you want to delete this application record? This cannot be undone.')) return;
+
+            try {
+                await apiFetch(`/applications/delete/${id}/`, { method: 'DELETE' });
+                showToast('Application deleted successfully', 'success');
+                loadApplications();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

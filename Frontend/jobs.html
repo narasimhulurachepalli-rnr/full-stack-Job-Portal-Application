@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Jobs | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Browse Career Opportunities</h1>
+            <p>Explore high paying positions from verified companies globally</p>
+        </div>
+
+        <div class="dashboard-layout">
+            <!-- Sidebar Filters -->
+            <aside class="sidebar glass-card">
+                <h3 style="margin-bottom: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px;">Filter Options</h3>
+                
+                <div class="form-group">
+                    <label>Keywords</label>
+                    <input type="text" class="form-control" id="filter-keyword" placeholder="Developer, Analyst..." oninput="triggerFilter()">
+                </div>
+
+                <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" class="form-control" id="filter-location" placeholder="City or remote..." oninput="triggerFilter()">
+                </div>
+
+                <div class="form-group">
+                    <label>Job Type</label>
+                    <select class="form-control" id="filter-job-type" onchange="triggerFilter()">
+                        <option value="">All Types</option>
+                        <option value="Full Time">Full Time</option>
+                        <option value="Part Time">Part Time</option>
+                        <option value="Internship">Internship</option>
+                        <option value="Remote">Remote</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Minimum Salary (₹/Yr)</label>
+                    <input type="range" id="filter-salary" min="0" max="2500000" step="100000" value="0" style="width: 100%; accent-color: var(--accent);" oninput="updateSalaryLabel(this.value); triggerFilter()">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">
+                        <span>₹0</span>
+                        <span id="salary-val">₹0</span>
+                        <span>₹25L+</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" style="width: 100%; margin-top: 10px;" onclick="resetFilters()">Reset Filters</button>
+            </aside>
+
+            <!-- Main Job Listings Grid -->
+            <main class="dashboard-content">
+                <div class="jobs-grid" id="jobs-container">
+                    <p style="text-align: center; grid-column: 1/-1; color: var(--text-secondary);">Loading jobs...</p>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Apply Job Modal -->
+    <div class="modal" id="apply-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3 id="apply-modal-title">Apply for Job</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="apply-form" onsubmit="submitJobApplication(event)">
+                <input type="hidden" id="apply-job-title">
+                <input type="hidden" id="apply-company-name">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="apply-candidate-name" readonly required>
+                </div>
+                <div class="form-group">
+                    <label>Job Applying For</label>
+                    <input type="text" class="form-control" id="apply-job-display" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Upload Resume (PDF only)</label>
+                    <input type="file" class="form-control" id="apply-resume" accept=".pdf" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let filterTimeout;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load filters from sessionStorage (set by Hero on index.html)
+            const kw = sessionStorage.getItem('search_keyword');
+            const loc = sessionStorage.getItem('search_location');
+            const type = sessionStorage.getItem('search_job_type');
+
+            if (kw) document.getElementById('filter-keyword').value = kw;
+            if (loc) document.getElementById('filter-location').value = loc;
+            if (type) document.getElementById('filter-job-type').value = type;
+
+            // Clear session storage so it doesn't persist forever
+            sessionStorage.removeItem('search_keyword');
+            sessionStorage.removeItem('search_location');
+            sessionStorage.removeItem('search_job_type');
+
+            loadJobs();
+        });
+
+        function updateSalaryLabel(val) {
+            document.getElementById('salary-val').innerText = `₹${(val / 100000).toFixed(1)}L`;
+        }
+
+        function triggerFilter() {
+            clearTimeout(filterTimeout);
+            filterTimeout = setTimeout(() => {
+                loadJobs();
+            }, 300);
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-keyword').value = '';
+            document.getElementById('filter-location').value = '';
+            document.getElementById('filter-job-type').value = '';
+            document.getElementById('filter-salary').value = '0';
+            updateSalaryLabel(0);
+            loadJobs();
+        }
+
+        async function loadJobs() {
+            const kw = document.getElementById('filter-keyword').value;
+            const loc = document.getElementById('filter-location').value;
+            const type = document.getElementById('filter-job-type').value;
+            const salary = document.getElementById('filter-salary').value;
+
+            // Build query params
+            let params = new URLSearchParams();
+            if (kw) params.append('search', kw);
+            if (loc) params.append('location', loc);
+            if (type) params.append('job_type', type);
+            if (parseInt(salary) > 0) params.append('min_salary', salary);
+
+            try {
+                const jobs = await apiFetch(`/jobs/?${params.toString()}`);
+                const container = document.getElementById('jobs-container');
+                if (jobs.length === 0) {
+                    container.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); margin-top: 30px;">No jobs match your filter criteria.</p>`;
+                    return;
+                }
+
+                container.innerHTML = jobs.map(job => `
+                    <div class="glass-card job-card">
+                        <div class="job-card-header">
+                            <div>
+                                <h3 class="job-card-title">${job.job_title}</h3>
+                                <a href="company.html?name=${encodeURIComponent(job.company_name)}" class="job-card-company" style="hover: underline;">${job.company_name}</a>
+                            </div>
+                            <span class="badge badge-applied">${job.job_type}</span>
+                        </div>
+                        <div class="job-card-body">
+                            <div class="job-details-meta">
+                                <span class="meta-item">📍 ${job.location}</span>
+                                <span class="meta-item">💼 ${job.experience_required}+ Yrs Exp</span>
+                                <span class="meta-item">📅 Last Date: ${job.last_date}</span>
+                            </div>
+                            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 15px;">${job.description || 'No description provided.'}</p>
+                        </div>
+                        <div class="job-card-footer">
+                            <span class="job-salary">₹${job.salary.toLocaleString('en-IN')} / Yr</span>
+                            <button class="btn btn-primary" onclick="triggerApplyModal('${job.job_title}', '${job.company_name}')">Apply</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch(e) {
+                showToast('Failed to retrieve jobs', 'error');
+            }
+        }
+
+        function triggerApplyModal(title, company) {
+            const { role, user } = getLoginSession();
+            if (!role || role !== 'candidate') {
+                showToast('Please log in as a Candidate to apply', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1000);
+                return;
+            }
+            
+            document.getElementById('apply-job-title').value = title;
+            document.getElementById('apply-company-name').value = company;
+            document.getElementById('apply-candidate-name').value = user.full_name;
+            document.getElementById('apply-job-display').value = `${title} at ${company}`;
+            openModal('apply-modal');
+        }
+
+        async function submitJobApplication(e) {
+            e.preventDefault();
+            const { user } = getLoginSession();
+            const jobTitle = document.getElementById('apply-job-title').value;
+            const companyName = document.getElementById('apply-company-name').value;
+            const resumeFile = document.getElementById('apply-resume').files[0];
+            
+            if (!resumeFile) {
+                showToast('Please upload your resume file', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('candidate_id', user.candidate_id);
+            formData.append('candidate_name', user.full_name);
+            formData.append('company_name', companyName);
+            formData.append('job_title', jobTitle);
+            formData.append('applied_date', new Date().toISOString().split('T')[0]);
+            formData.append('resume', resumeFile);
+            formData.append('application_status', 'Applied');
+
+            try {
+                await apiFetch('/applications/add/', {
+                    method: 'POST',
+                    body: formData
+                });
+                showToast('Application submitted successfully!', 'success');
+                closeModal('apply-modal');
+                setTimeout(() => {
+                    window.location.href = 'candidate_dashboard.html';
+                }, 1000);
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

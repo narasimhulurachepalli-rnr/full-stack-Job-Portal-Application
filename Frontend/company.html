@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Profile | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <!-- Company Profile Layout -->
+        <div class="dashboard-layout">
+            <!-- Sidebar Panel: Company Details -->
+            <aside class="sidebar glass-card" style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="profile-card" style="flex-direction: column; text-align: center;">
+                    <div class="profile-avatar" id="comp-avatar">C</div>
+                    <div class="profile-info">
+                        <h3 id="comp-name">Company Name</h3>
+                        <p id="comp-industry" style="color: var(--accent-hover); font-size: 0.9rem;">Industry Segment</p>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--glass-border); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
+                    <div>
+                        <strong style="color: var(--text-secondary);">Corporate Office:</strong>
+                        <p id="comp-loc">Bangalore, India</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Corporate Email:</strong>
+                        <p id="comp-email">info@company.com</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">HR Contact:</strong>
+                        <p id="comp-hr">HR Manager</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">HR Phone:</strong>
+                        <p id="comp-phone">9988776655</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Panel: Jobs list posted by this company -->
+            <main class="dashboard-content">
+                <section class="glass-card">
+                    <h2 class="section-title">
+                        <span>Active Careers at <span id="comp-title-name">Company</span></span>
+                    </h2>
+                    <div class="jobs-grid" id="comp-jobs-container">
+                        <p style="color: var(--text-secondary); text-align: center;">Loading jobs posted by this company...</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Apply Job Modal -->
+    <div class="modal" id="apply-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3 id="apply-modal-title">Apply for Job</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="apply-form" onsubmit="submitJobApplication(event)">
+                <input type="hidden" id="apply-job-title">
+                <input type="hidden" id="apply-company-name">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="apply-candidate-name" readonly required>
+                </div>
+                <div class="form-group">
+                    <label>Job Applying For</label>
+                    <input type="text" class="form-control" id="apply-job-display" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Upload Resume (PDF only)</label>
+                    <input type="file" class="form-control" id="apply-resume" accept=".pdf" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let companyNameParam = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            companyNameParam = urlParams.get('name');
+            if (!companyNameParam) {
+                showToast('No company selected', 'warning');
+                setTimeout(() => { window.location.href = 'jobs.html'; }, 1000);
+                return;
+            }
+
+            document.getElementById('comp-title-name').innerText = companyNameParam;
+            loadCompanyProfile();
+            loadCompanyJobs();
+        });
+
+        async function loadCompanyProfile() {
+            try {
+                // Fetch all employers and filter locally by company name
+                const employers = await apiFetch('/employers/');
+                const employer = employers.find(e => e.company_name.toLowerCase() === companyNameParam.toLowerCase());
+                
+                if (employer) {
+                    document.getElementById('comp-avatar').innerText = employer.company_name.charAt(0).toUpperCase();
+                    document.getElementById('comp-name').innerText = employer.company_name;
+                    document.getElementById('comp-industry').innerText = employer.industry || 'Information Technology';
+                    document.getElementById('comp-loc').innerText = employer.location || 'India';
+                    document.getElementById('comp-email').innerText = employer.email;
+                    document.getElementById('comp-hr').innerText = employer.hr_name;
+                    document.getElementById('comp-phone').innerText = employer.phone;
+                } else {
+                    // Fallback using default/mock profile if employer metadata not complete
+                    document.getElementById('comp-avatar').innerText = companyNameParam.charAt(0).toUpperCase();
+                    document.getElementById('comp-name').innerText = companyNameParam;
+                }
+            } catch(e) {
+                console.error("Error loading company details:", e);
+            }
+        }
+
+        async function loadCompanyJobs() {
+            try {
+                const jobs = await apiFetch(`/jobs/?company_name=${encodeURIComponent(companyNameParam)}`);
+                const container = document.getElementById('comp-jobs-container');
+                
+                if (jobs.length === 0) {
+                    container.innerHTML = `<p style="color: var(--text-secondary); text-align: center; padding: 20px;">No active job openings found for this company.</p>`;
+                    return;
+                }
+
+                container.innerHTML = jobs.map(job => `
+                    <div class="glass-card job-card">
+                        <div class="job-card-header">
+                            <div>
+                                <h3 class="job-card-title">${job.job_title}</h3>
+                                <span class="job-card-company">${job.company_name}</span>
+                            </div>
+                            <span class="badge badge-applied">${job.job_type}</span>
+                        </div>
+                        <div class="job-card-body">
+                            <div class="job-details-meta">
+                                <span class="meta-item">📍 ${job.location}</span>
+                                <span class="meta-item">💼 ${job.experience_required}+ Yrs Exp</span>
+                                <span class="meta-item">📅 Last Date: ${job.last_date}</span>
+                            </div>
+                            <p style="font-size: 0.9rem; color: var(--text-secondary);">${job.description || 'No description provided.'}</p>
+                        </div>
+                        <div class="job-card-footer">
+                            <span class="job-salary">₹${job.salary.toLocaleString('en-IN')} / Yr</span>
+                            <button class="btn btn-primary" onclick="triggerApplyModal('${job.job_title}', '${job.company_name}')">Apply</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch(e) {
+                console.error("Error loading company jobs:", e);
+            }
+        }
+
+        function triggerApplyModal(title, company) {
+            const { role, user } = getLoginSession();
+            if (!role || role !== 'candidate') {
+                showToast('Please log in as a Candidate to apply', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1000);
+                return;
+            }
+            
+            document.getElementById('apply-job-title').value = title;
+            document.getElementById('apply-company-name').value = company;
+            document.getElementById('apply-candidate-name').value = user.full_name;
+            document.getElementById('apply-job-display').value = `${title} at ${company}`;
+            openModal('apply-modal');
+        }
+
+        async function submitJobApplication(e) {
+            e.preventDefault();
+            const { user } = getLoginSession();
+            const jobTitle = document.getElementById('apply-job-title').value;
+            const companyName = document.getElementById('apply-company-name').value;
+            const resumeFile = document.getElementById('apply-resume').files[0];
+            
+            if (!resumeFile) {
+                showToast('Please upload your resume file', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('candidate_id', user.candidate_id);
+            formData.append('candidate_name', user.full_name);
+            formData.append('company_name', companyName);
+            formData.append('job_title', jobTitle);
+            formData.append('applied_date', new Date().toISOString().split('T')[0]);
+            formData.append('resume', resumeFile);
+            formData.append('application_status', 'Applied');
+
+            try {
+                await apiFetch('/applications/add/', {
+                    method: 'POST',
+                    body: formData
+                });
+                showToast('Application submitted successfully!', 'success');
+                closeModal('apply-modal');
+                setTimeout(() => {
+                    window.location.href = 'candidate_dashboard.html';
+                }, 1000);
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentSphere | Premium Job Portal</title>
+    <meta name="description" content="Connect with top employers and find your dream career at TalentSphere.">
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links">
+            <!-- Rendered by JS -->
+        </ul>
+        <div class="nav-auth" id="nav-auth-buttons">
+            <!-- Rendered by JS -->
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Hero Section -->
+        <section class="hero-section" id="home-hero">
+            <h1 class="hero-title" id="main-hero-title">Find Your Next <span>Dream Career</span> Today</h1>
+            <p class="hero-subtitle" id="main-hero-subtitle">Connecting over 100,000+ candidates with industry leaders across the technology, healthcare, finance, and creative spaces.</p>
+            
+            <!-- Hero Search Panel -->
+            <div class="search-container" id="hero-search">
+                <div class="search-field">
+                    <span style="color: var(--accent); padding-left: 8px;">🔍</span>
+                    <input type="text" id="search-keyword" placeholder="Job title, company, or keywords...">
+                </div>
+                <div class="search-field">
+                    <span style="color: var(--accent); padding-left: 8px;">📍</span>
+                    <input type="text" id="search-location" placeholder="City or remote...">
+                </div>
+                <div class="search-field">
+                    <span style="color: var(--accent); padding-left: 8px;">💼</span>
+                    <select id="search-job-type">
+                        <option value="">All Job Types</option>
+                        <option value="Full Time">Full Time</option>
+                        <option value="Part Time">Part Time</option>
+                        <option value="Internship">Internship</option>
+                        <option value="Remote">Remote</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="search-submit-btn" onclick="handleSearchRedirect()">Search Jobs</button>
+            </div>
+
+            <!-- Stats grid -->
+            <div class="stats-grid" id="stats-panel">
+                <div class="glass-card stat-card">
+                    <h3 id="stat-jobs-count">1,250+</h3>
+                    <p>Active Job Openings</p>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3 id="stat-companies-count">480+</h3>
+                    <p>Verified Employers</p>
+                </div>
+                <div class="glass-card stat-card">
+                    <h3 id="stat-candidates-count">18,500+</h3>
+                    <p>Registered Candidates</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Featured Companies Section -->
+        <section style="margin-bottom: 60px;">
+            <h2 class="section-title">
+                <span>Featured Companies</span>
+                <span style="font-size: 0.95rem; font-weight: normal; color: var(--text-secondary);">Top employers hiring now</span>
+            </h2>
+            <div class="companies-grid" id="featured-companies-container">
+                <!-- Loaded via JS -->
+                <div class="glass-card company-card">
+                    <div class="company-logo">I</div>
+                    <h4 style="margin-bottom: 6px;">Infosys</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">Information Technology</p>
+                    <span class="badge badge-applied" style="background: rgba(59,130,246,0.15)">Bangalore</span>
+                </div>
+                <div class="glass-card company-card">
+                    <div class="company-logo">T</div>
+                    <h4 style="margin-bottom: 6px;">TCS</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">Consulting & IT</p>
+                    <span class="badge badge-applied" style="background: rgba(59,130,246,0.15)">Mumbai</span>
+                </div>
+                <div class="glass-card company-card">
+                    <div class="company-logo">W</div>
+                    <h4 style="margin-bottom: 6px;">Wipro</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">Software Services</p>
+                    <span class="badge badge-applied" style="background: rgba(59,130,246,0.15)">Hyderabad</span>
+                </div>
+                <div class="glass-card company-card">
+                    <div class="company-logo">G</div>
+                    <h4 style="margin-bottom: 6px;">Google</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">Internet & AI</p>
+                    <span class="badge badge-applied" style="background: rgba(59,130,246,0.15)">Remote / Hyd</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Latest Jobs Section -->
+        <section>
+            <div class="section-title">
+                <span>Latest Job Vacancies</span>
+                <a href="jobs.html" class="btn btn-secondary" style="font-size: 0.85rem; padding: 6px 16px;">View All Jobs</a>
+            </div>
+            <div class="jobs-grid" id="latest-jobs-container">
+                <!-- Populated via API -->
+                <p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary);">Loading vacancies...</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- Apply Job Modal -->
+    <div class="modal" id="apply-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3 id="apply-modal-title">Apply for Job</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="apply-form" onsubmit="submitJobApplication(event)">
+                <input type="hidden" id="apply-job-title">
+                <input type="hidden" id="apply-company-name">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="apply-candidate-name" readonly required>
+                </div>
+                <div class="form-group">
+                    <label>Job Applying For</label>
+                    <input type="text" class="form-control" id="apply-job-display" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Upload Resume (PDF only)</label>
+                    <input type="file" class="form-control" id="apply-resume" accept=".pdf" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Submit Application</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadFeaturedCompanies();
+            loadLatestJobs();
+        });
+
+        // Function to store search parameters in sessionStorage and redirect
+        function handleSearchRedirect() {
+            const kw = document.getElementById('search-keyword').value;
+            const loc = document.getElementById('search-location').value;
+            const type = document.getElementById('search-job-type').value;
+
+            sessionStorage.setItem('search_keyword', kw);
+            sessionStorage.setItem('search_location', loc);
+            sessionStorage.setItem('search_job_type', type);
+
+            window.location.href = 'jobs.html';
+        }
+
+        async function loadStats() {
+            try {
+                const [jobs, candidates, employers] = await Promise.all([
+                    apiFetch('/jobs/'),
+                    apiFetch('/candidates/'),
+                    apiFetch('/employers/')
+                ]);
+                document.getElementById('stat-jobs-count').innerText = `${jobs.length}`;
+                document.getElementById('stat-companies-count').innerText = `${employers.length}`;
+                document.getElementById('stat-candidates-count').innerText = `${candidates.length}`;
+            } catch(e) {
+                console.error("Error loading counters:", e);
+            }
+        }
+
+        async function loadFeaturedCompanies() {
+            try {
+                const employers = await apiFetch('/employers/');
+                if (employers.length > 0) {
+                    const container = document.getElementById('featured-companies-container');
+                    container.innerHTML = employers.slice(0, 4).map(emp => `
+                        <div class="glass-card company-card">
+                            <div class="company-logo">${emp.company_name.charAt(0).toUpperCase()}</div>
+                            <h4 style="margin-bottom: 6px;">${emp.company_name}</h4>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">${emp.industry || 'Information Technology'}</p>
+                            <span class="badge badge-applied" style="background: rgba(59,130,246,0.15)">${emp.location || 'India'}</span>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) {
+                console.error("Error loading employers:", e);
+            }
+        }
+
+        async function loadLatestJobs() {
+            try {
+                const jobs = await apiFetch('/jobs/');
+                const container = document.getElementById('latest-jobs-container');
+                if (jobs.length === 0) {
+                    container.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-secondary);">No job vacancies found.</p>`;
+                    return;
+                }
+                
+                // Show latest 6 jobs
+                container.innerHTML = jobs.slice(0, 6).map(job => `
+                    <div class="glass-card job-card">
+                        <div class="job-card-header">
+                            <div>
+                                <h3 class="job-card-title">${job.job_title}</h3>
+                                <a href="company.html?name=${encodeURIComponent(job.company_name)}" class="job-card-company" style="hover: underline;">${job.company_name}</a>
+                            </div>
+                            <span class="badge badge-applied">${job.job_type}</span>
+                        </div>
+                        <div class="job-card-body">
+                            <div class="job-details-meta">
+                                <span class="meta-item">📍 ${job.location}</span>
+                                <span class="meta-item">💼 ${job.experience_required}+ Yrs Exp</span>
+                                <span class="meta-item">📅 Last Date: ${job.last_date}</span>
+                            </div>
+                            <p class="job-desc-snippet">${job.description || 'No description provided.'}</p>
+                        </div>
+                        <div class="job-card-footer">
+                            <span class="job-salary">₹${job.salary.toLocaleString('en-IN')} / Yr</span>
+                            <button class="btn btn-primary btn-sm" onclick="triggerApplyModal('${job.job_title}', '${job.company_name}')">Apply</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch(err) {
+                console.error(err);
+                document.getElementById('latest-jobs-container').innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--danger);">Failed to load jobs.</p>`;
+            }
+        }
+
+        function triggerApplyModal(title, company) {
+            const { role, user } = getLoginSession();
+            if (!role || role !== 'candidate') {
+                showToast('Please log in as a Candidate to apply', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1000);
+                return;
+            }
+            
+            document.getElementById('apply-job-title').value = title;
+            document.getElementById('apply-company-name').value = company;
+            document.getElementById('apply-candidate-name').value = user.full_name;
+            document.getElementById('apply-job-display').value = `${title} at ${company}`;
+            openModal('apply-modal');
+        }
+
+        async function submitJobApplication(e) {
+            e.preventDefault();
+            const { user } = getLoginSession();
+            const jobTitle = document.getElementById('apply-job-title').value;
+            const companyName = document.getElementById('apply-company-name').value;
+            const candidateName = user.full_name;
+            const resumeFile = document.getElementById('apply-resume').files[0];
+            
+            if (!resumeFile) {
+                showToast('Please upload your resume file', 'error');
+                return;
+            }
+
+            // Create form data for file upload
+            const formData = new FormData();
+            formData.append('candidate_id', user.candidate_id);
+            formData.append('candidate_name', candidateName);
+            formData.append('company_name', companyName);
+            formData.append('job_title', jobTitle);
+            formData.append('applied_date', new Date().toISOString().split('T')[0]);
+            formData.append('resume', resumeFile);
+            formData.append('application_status', 'Applied');
+
+            try {
+                const response = await apiFetch('/applications/add/', {
+                    method: 'POST',
+                    body: formData
+                });
+                showToast('Application submitted successfully!', 'success');
+                closeModal('apply-modal');
+                // Redirect to candidate dashboard after apply
+                setTimeout(() => {
+                    window.location.href = 'candidate_dashboard.html';
+                }, 1500);
+            } catch(e) {
+                showToast(e.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

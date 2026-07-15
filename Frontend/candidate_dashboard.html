@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Dashboard | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header" style="text-align: left; margin-bottom: 30px;">
+            <h1>Candidate Dashboard</h1>
+            <p>Monitor applications, manage profile, and view skill matches</p>
+        </div>
+
+        <div class="dashboard-layout">
+            <!-- Sidebar Panel: Profile Details Card -->
+            <aside class="sidebar glass-card" style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="profile-card" style="flex-direction: column; text-align: center;">
+                    <div class="profile-avatar" id="cand-avatar">R</div>
+                    <div class="profile-info">
+                        <h3 id="cand-display-name">Rahul Sharma</h3>
+                        <p id="cand-display-qual" style="color: var(--accent-hover); font-size: 0.9rem;">B.Tech CSE</p>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--glass-border); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
+                    <div>
+                        <strong style="color: var(--text-secondary);">Email:</strong>
+                        <p id="cand-display-email">rahul@gmail.com</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Phone:</strong>
+                        <p id="cand-display-phone">9876543210</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Experience:</strong>
+                        <p id="cand-display-exp">2 Years</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Skills:</strong>
+                        <div class="skills-pills" id="cand-display-skills">
+                            <!-- Skill Pills -->
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" style="width: 100%; margin-top: 10px;" onclick="openEditProfileModal()">Edit Profile</button>
+            </aside>
+
+            <!-- Main Panel Sections -->
+            <main class="dashboard-content">
+                <!-- Section 1: Job Recommendations -->
+                <section class="glass-card">
+                    <h2 class="section-title" style="font-size: 1.4rem; margin-bottom: 16px;">
+                        <span>Recommended Careers For You</span>
+                        <span class="badge badge-shortlisted" style="font-size: 0.65rem;">Matched by Skills & Exp</span>
+                    </h2>
+                    <div class="jobs-grid" id="rec-jobs-container" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+                        <p style="color: var(--text-secondary);">Analyzing match score...</p>
+                    </div>
+                </section>
+
+                <!-- Section 2: Applied Jobs Tracker -->
+                <section class="glass-card">
+                    <h2 class="section-title" style="font-size: 1.4rem; margin-bottom: 16px;">My Applications</h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Job Title</th>
+                                    <th>Company</th>
+                                    <th>Applied On</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applied-jobs-list">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: var(--text-secondary);">No applications filed.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Section 3: Upcoming Interviews -->
+                <section class="glass-card">
+                    <h2 class="section-title" style="font-size: 1.4rem; margin-bottom: 16px;">Upcoming Interview Sessions</h2>
+                    <div style="display: flex; flex-direction: column; gap: 12px;" id="upcoming-interviews-list">
+                        <p style="color: var(--text-secondary);">No upcoming interviews scheduled.</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div class="modal" id="edit-profile-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3>Edit Profile Information</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="edit-profile-form" onsubmit="handleUpdateProfile(event)">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" class="form-control" id="edit-cand-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="tel" class="form-control" id="edit-cand-phone" required>
+                </div>
+                <div class="form-group">
+                    <label>Qualification</label>
+                    <input type="text" class="form-control" id="edit-cand-qual" required>
+                </div>
+                <div class="form-group">
+                    <label>Skills (comma separated)</label>
+                    <input type="text" class="form-control" id="edit-cand-skills" required>
+                </div>
+                <div class="form-group">
+                    <label>Years of Experience</label>
+                    <input type="number" class="form-control" id="edit-cand-exp" min="0" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Update Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const { role, user } = getLoginSession();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!role || role !== 'candidate') {
+                showToast('Access denied. Candidate account required.', 'error');
+                setTimeout(() => { window.location.href = 'login.html'; }, 1000);
+                return;
+            }
+
+            renderProfileInfo();
+            loadRecommendations();
+            loadAppliedJobs();
+            loadUpcomingInterviews();
+        });
+
+        function renderProfileInfo() {
+            document.getElementById('cand-avatar').innerText = user.full_name.charAt(0).toUpperCase();
+            document.getElementById('cand-display-name').innerText = user.full_name;
+            document.getElementById('cand-display-qual').innerText = user.qualification;
+            document.getElementById('cand-display-email').innerText = user.email;
+            document.getElementById('cand-display-phone').innerText = user.phone;
+            document.getElementById('cand-display-exp').innerText = `${user.experience} Years`;
+            
+            // Skill tag rendering
+            const skillsArr = user.skills.split(',').map(s => s.trim()).filter(s => s);
+            document.getElementById('cand-display-skills').innerHTML = skillsArr.map(s => `
+                <span class="skills-pill">${s}</span>
+            `).join('');
+        }
+
+        async function loadRecommendations() {
+            try {
+                const jobs = await apiFetch(`/jobs/?recommended_for_candidate_id=${user.candidate_id}`);
+                const container = document.getElementById('rec-jobs-container');
+                if (jobs.length === 0) {
+                    container.innerHTML = `<p style="color: var(--text-secondary); padding: 10px;">No recommended positions matches your specific skills. Try adding more skills tags to your profile.</p>`;
+                    return;
+                }
+
+                container.innerHTML = jobs.slice(0, 3).map(job => `
+                    <div class="glass-card" style="padding: 16px; border: 1px dashed rgba(139, 92, 246, 0.4); display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+                        <div>
+                            <h4 style="font-size: 1.1rem; margin-bottom: 2px;">${job.job_title}</h4>
+                            <a href="company.html?name=${encodeURIComponent(job.company_name)}" style="color: var(--accent-hover); font-size: 0.85rem; font-weight: 500; margin-bottom: 8px; display: inline-block;">${job.company_name}</a>
+                            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+                                📍 ${job.location} | 💼 Exp: ${job.experience_required} Yrs
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--glass-border); padding-top: 8px; margin-top: 8px;">
+                            <span style="font-weight: 600; font-size: 0.9rem;">₹${(job.salary/100000).toFixed(1)}L / Yr</span>
+                            <a href="jobs.html" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.75rem; border-radius: 4px;">Details</a>
+                        </div>
+                    </div>
+                `).join('');
+            } catch(e) {
+                console.error(e);
+                document.getElementById('rec-jobs-container').innerHTML = `<p style="color: var(--danger);">Failed to load career matches.</p>`;
+            }
+        }
+
+        async function loadAppliedJobs() {
+            try {
+                const apps = await apiFetch(`/applications/?candidate_id=${user.candidate_id}`);
+                const tbody = document.getElementById('applied-jobs-list');
+                if (apps.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">No applications filed.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = apps.map(app => {
+                    let badgeClass = 'badge-applied';
+                    if (app.application_status === 'Shortlisted') badgeClass = 'badge-shortlisted';
+                    if (app.application_status === 'Interview Scheduled') badgeClass = 'badge-scheduled';
+                    if (app.application_status === 'Selected') badgeClass = 'badge-selected';
+                    if (app.application_status === 'Rejected') badgeClass = 'badge-rejected';
+
+                    return `
+                        <tr>
+                            <td><strong>${app.job_title}</strong></td>
+                            <td>${app.company_name}</td>
+                            <td>${app.applied_date}</td>
+                            <td><span class="badge ${badgeClass}">${app.application_status}</span></td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function loadUpcomingInterviews() {
+            try {
+                const ints = await apiFetch(`/interviews/?candidate_id=${user.candidate_id}`);
+                const container = document.getElementById('upcoming-interviews-list');
+                
+                const upcoming = ints.filter(i => i.interview_status === 'Scheduled');
+                if (upcoming.length === 0) {
+                    container.innerHTML = `<p style="color: var(--text-secondary); text-align: center; padding: 10px;">No upcoming interviews scheduled.</p>`;
+                    return;
+                }
+
+                container.innerHTML = upcoming.map(int => `
+                    <div class="glass-card" style="padding: 12px 16px; border-left: 4px solid var(--info); display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4 style="margin-bottom: 2px;">${int.company_name} Interview</h4>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary);">📅 ${int.interview_date} at ⏰ ${int.interview_time} (${int.interview_mode})</p>
+                        </div>
+                        <span class="badge badge-scheduled">${int.interview_status}</span>
+                    </div>
+                `).join('');
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function openEditProfileModal() {
+            document.getElementById('edit-cand-name').value = user.full_name;
+            document.getElementById('edit-cand-phone').value = user.phone;
+            document.getElementById('edit-cand-qual').value = user.qualification;
+            document.getElementById('edit-cand-skills').value = user.skills;
+            document.getElementById('edit-cand-exp').value = user.experience;
+            openModal('edit-profile-modal');
+        }
+
+        async function handleUpdateProfile(e) {
+            e.preventDefault();
+            const payload = {
+                full_name: document.getElementById('edit-cand-name').value,
+                phone: document.getElementById('edit-cand-phone').value,
+                qualification: document.getElementById('edit-cand-qual').value,
+                skills: document.getElementById('edit-cand-skills').value,
+                experience: document.getElementById('edit-cand-exp').value
+            };
+
+            try {
+                const updated = await apiFetch(`/candidates/update/${user.candidate_id}/`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                showToast('Profile updated successfully!', 'success');
+                closeModal('edit-profile-modal');
+                
+                // Update local storage session
+                saveLoginSession('candidate', updated);
+                
+                // Refresh data
+                setTimeout(() => { window.location.reload(); }, 800);
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

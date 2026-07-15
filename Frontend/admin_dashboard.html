@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header" style="text-align: left; margin-bottom: 30px;">
+            <h1>Global Systems Administration</h1>
+            <p>Maintain data grids across candidates, corporate employers, postings, and schedules</p>
+        </div>
+
+        <!-- System-wide statistics counts cards -->
+        <div class="stats-grid" style="margin-bottom: 40px;">
+            <div class="glass-card stat-card" onclick="switchAdminTab('candidates')">
+                <h3 id="stat-candidates">0</h3>
+                <p style="cursor: pointer; color: var(--accent-hover); font-weight: 500;">Manage Candidates</p>
+            </div>
+            <div class="glass-card stat-card" onclick="switchAdminTab('employers')">
+                <h3 id="stat-employers">0</h3>
+                <p style="cursor: pointer; color: var(--accent-hover); font-weight: 500;">Manage Employers</p>
+            </div>
+            <div class="glass-card stat-card" onclick="switchAdminTab('jobs')">
+                <h3 id="stat-jobs">0</h3>
+                <p style="cursor: pointer; color: var(--accent-hover); font-weight: 500;">Manage Jobs</p>
+            </div>
+            <div class="glass-card stat-card" onclick="switchAdminTab('applications')">
+                <h3 id="stat-applications">0</h3>
+                <p style="cursor: pointer; color: var(--accent-hover); font-weight: 500;">Manage Applications</p>
+            </div>
+            <div class="glass-card stat-card" onclick="switchAdminTab('interviews')">
+                <h3 id="stat-interviews">0</h3>
+                <p style="cursor: pointer; color: var(--accent-hover); font-weight: 500;">Manage Interviews</p>
+            </div>
+        </div>
+
+        <div class="dashboard-layout" style="grid-template-columns: 240px 1fr;">
+            <!-- Tabs Menu -->
+            <aside class="sidebar glass-card">
+                <ul class="sidebar-menu">
+                    <li><button class="sidebar-link active" id="tab-btn-candidates" onclick="switchAdminTab('candidates')">👤 Candidates</button></li>
+                    <li><button class="sidebar-link" id="tab-btn-employers" onclick="switchAdminTab('employers')">🏢 Employers</button></li>
+                    <li><button class="sidebar-link" id="tab-btn-jobs" onclick="switchAdminTab('jobs')">💼 Jobs</button></li>
+                    <li><button class="sidebar-link" id="tab-btn-applications" onclick="switchAdminTab('applications')">📄 Applications</button></li>
+                    <li><button class="sidebar-link" id="tab-btn-interviews" onclick="switchAdminTab('interviews')">📅 Interviews</button></li>
+                </ul>
+            </aside>
+
+            <!-- Table content sheets -->
+            <main class="dashboard-content">
+                <div class="glass-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--glass-border); padding-bottom: 12px;">
+                        <h2 id="grid-title">Candidates Directory</h2>
+                        <button class="btn btn-primary btn-sm" id="btn-add-record" onclick="triggerCreateRecord()">➕ Create Record</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table" id="admin-table">
+                            <thead id="admin-thead">
+                                <!-- Dynamic headers -->
+                            </thead>
+                            <tbody id="admin-tbody">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Admin Form Modals (Universal Dynamic form) -->
+    <div class="modal" id="admin-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Record Form</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="admin-form" onsubmit="handleAdminSubmit(event)">
+                <input type="hidden" id="form-action" value="create">
+                <input type="hidden" id="form-record-id">
+                
+                <div id="dynamic-form-fields">
+                    <!-- Loaded dynamically in JavaScript based on active collection -->
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const { role } = getLoginSession();
+        let currentTab = 'candidates';
+        let cachedData = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!role || role !== 'admin') {
+                showToast('Access denied. Administrator session required.', 'error');
+                setTimeout(() => { window.location.href = 'login.html'; }, 1000);
+                return;
+            }
+
+            refreshCounts();
+            loadActiveTabGrid();
+        });
+
+        async function refreshCounts() {
+            try {
+                const [candidates, employers, jobs, applications, interviews] = await Promise.all([
+                    apiFetch('/candidates/'),
+                    apiFetch('/employers/'),
+                    apiFetch('/jobs/'),
+                    apiFetch('/applications/'),
+                    apiFetch('/interviews/')
+                ]);
+
+                document.getElementById('stat-candidates').innerText = candidates.length;
+                document.getElementById('stat-employers').innerText = employers.length;
+                document.getElementById('stat-jobs').innerText = jobs.length;
+                document.getElementById('stat-applications').innerText = applications.length;
+                document.getElementById('stat-interviews').innerText = interviews.length;
+            } catch(e) {
+                console.error("Error refreshing stats:", e);
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            currentTab = tabName;
+            
+            // Toggle active menu items
+            const links = document.querySelectorAll('.sidebar-link');
+            links.forEach(l => {
+                if (l.id === `tab-btn-${tabName}`) {
+                    l.classList.add('active');
+                } else {
+                    l.classList.remove('active');
+                }
+            });
+
+            // Update title
+            document.getElementById('grid-title').innerText = `${tabName.charAt(0).toUpperCase() + tabName.slice(1)} Directory`;
+            
+            // Load and redraw
+            loadActiveTabGrid();
+        }
+
+        async function loadActiveTabGrid() {
+            const thead = document.getElementById('admin-thead');
+            const tbody = document.getElementById('admin-tbody');
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-secondary);">Querying database records...</td></tr>`;
+
+            try {
+                cachedData = await apiFetch(`/${currentTab}/`);
+                
+                // Draw headers based on collection
+                if (currentTab === 'candidates') {
+                    thead.innerHTML = `
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Qualification</th>
+                            <th>Skills</th>
+                            <th>Exp (Yrs)</th>
+                            <th>Actions</th>
+                        </tr>
+                    `;
+                    tbody.innerHTML = cachedData.map(c => `
+                        <tr>
+                            <td>#${c.candidate_id}</td>
+                            <td><strong>${c.full_name}</strong></td>
+                            <td>${c.email}</td>
+                            <td>${c.phone}</td>
+                            <td>${c.qualification}</td>
+                            <td><span style="font-size: 0.8rem; background: var(--accent-glow); padding: 2px 6px; border-radius: 4px;">${c.skills}</span></td>
+                            <td>${c.experience} Yrs</td>
+                            <td>
+                                <button class="btn btn-secondary btn-sm" onclick="triggerEditRecord(${c.candidate_id})">Edit</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteRecord(${c.candidate_id})">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+                else if (currentTab === 'employers') {
+                    thead.innerHTML = `
+                        <tr>
+                            <th>ID</th>
+                            <th>Company</th>
+                            <th>HR Contact</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Location</th>
+                            <th>Industry</th>
+                            <th>Actions</th>
+                        </tr>
+                    `;
+                    tbody.innerHTML = cachedData.map(e => `
+                        <tr>
+                            <td>#${e.employer_id}</td>
+                            <td><strong>${e.company_name}</strong></td>
+                            <td>${e.hr_name}</td>
+                            <td>${e.email}</td>
+                            <td>${e.phone}</td>
+                            <td>${e.location}</td>
+                            <td>${e.industry}</td>
+                            <td>
+                                <button class="btn btn-secondary btn-sm" onclick="triggerEditRecord(${e.employer_id})">Edit</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteRecord(${e.employer_id})">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                
+                else if (currentTab === 'jobs') {
+                    thead.innerHTML = `
+                        <tr>
+                            <th>ID</th>
+                            <th>Job Title</th>
+                            <th>Company</th>
+                            <th>Location</th>
+                            <th>Type</th>
+                            <th>Salary</th>
+                            <th>Deadline</th>
+                            <th>Actions</th>
+                        </tr>
+                    `;
+                    tbody.innerHTML = cachedData.map(j => `
+                        <tr>
+                            <td>#${j.job_id}</td>
+                            <td><strong>${j.job_title}</strong></td>
+                            <td>${j.company_name}</td>
+                            <td>${j.location}</td>
+                            <td><span class="badge badge-applied">${j.job_type}</span></td>
+                            <td>₹${j.salary.toLocaleString('en-IN')}</td>
+                            <td>${j.last_date}</td>
+                            <td>
+                                <button class="btn btn-secondary btn-sm" onclick="triggerEditRecord(${j.job_id})">Edit</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteRecord(${j.job_id})">Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                else if (currentTab === 'applications') {
+                    thead.innerHTML = `
+                        <tr>
+                            <th>ID</th>
+                            <th>Candidate</th>
+                            <th>Company</th>
+                            <th>Job Title</th>
+                            <th>Applied Date</th>
+                            <th>Resume</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    `;
+                    tbody.innerHTML = cachedData.map(a => {
+                        const resumeUrl = `${API_BASE_URL}/applications/download/${a.application_id}/`;
+                        
+                        let badgeClass = 'badge-applied';
+                        if (a.application_status === 'Shortlisted') badgeClass = 'badge-shortlisted';
+                        if (a.application_status === 'Interview Scheduled') badgeClass = 'badge-scheduled';
+                        if (a.application_status === 'Selected') badgeClass = 'badge-selected';
+                        if (a.application_status === 'Rejected') badgeClass = 'badge-rejected';
+
+                        return `
+                            <tr>
+                                <td>#${a.application_id}</td>
+                                <td><strong>${a.candidate_name}</strong></td>
+                                <td>${a.company_name}</td>
+                                <td>${a.job_title}</td>
+                                <td>${a.applied_date}</td>
+                                <td><a href="${resumeUrl}" target="_blank" style="color: var(--accent-hover);">📄 Download</a></td>
+                                <td><span class="badge ${badgeClass}">${a.application_status}</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="triggerEditRecord(${a.application_id})">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteRecord(${a.application_id})">Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                else if (currentTab === 'interviews') {
+                    thead.innerHTML = `
+                        <tr>
+                            <th>ID</th>
+                            <th>Candidate</th>
+                            <th>Company</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Mode</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    `;
+                    tbody.innerHTML = cachedData.map(i => {
+                        let badgeClass = 'badge-applied';
+                        if (i.interview_status === 'Scheduled') badgeClass = 'badge-scheduled';
+                        if (i.interview_status === 'Completed') badgeClass = 'badge-shortlisted';
+                        if (i.interview_status === 'Selected') badgeClass = 'badge-selected';
+                        if (i.interview_status === 'Rejected') badgeClass = 'badge-rejected';
+
+                        return `
+                            <tr>
+                                <td>#${i.interview_id}</td>
+                                <td><strong>${i.candidate_name}</strong></td>
+                                <td>${i.company_name}</td>
+                                <td>${i.interview_date}</td>
+                                <td>${i.interview_time}</td>
+                                <td>${i.interview_mode}</td>
+                                <td><span class="badge ${badgeClass}">${i.interview_status}</span></td>
+                                <td>
+                                    <button class="btn btn-secondary btn-sm" onclick="triggerEditRecord(${i.interview_id})">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteRecord(${i.interview_id})">Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } catch(err) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--danger);">Failed to query records database.</td></tr>`;
+            }
+        }
+
+        // --- CRUD FORM INJECTOR ---
+
+        function triggerCreateRecord() {
+            document.getElementById('form-action').value = 'create';
+            document.getElementById('form-record-id').value = '';
+            document.getElementById('modal-title').innerText = `Create ${currentTab.slice(0, -1)} Record`;
+            injectFormFields(null);
+            openModal('admin-modal');
+        }
+
+        function triggerEditRecord(id) {
+            document.getElementById('form-action').value = 'edit';
+            document.getElementById('form-record-id').value = id;
+            document.getElementById('modal-title').innerText = `Modify ${currentTab.slice(0, -1)} Record #${id}`;
+            
+            // Find record details in cache
+            let record = null;
+            if (currentTab === 'candidates') record = cachedData.find(c => c.candidate_id === id);
+            if (currentTab === 'employers') record = cachedData.find(e => e.employer_id === id);
+            if (currentTab === 'jobs') record = cachedData.find(j => j.job_id === id);
+            if (currentTab === 'applications') record = cachedData.find(a => a.application_id === id);
+            if (currentTab === 'interviews') record = cachedData.find(i => i.interview_id === id);
+
+            injectFormFields(record);
+            openModal('admin-modal');
+        }
+
+        function injectFormFields(record = null) {
+            const container = document.getElementById('dynamic-form-fields');
+            let fieldsHTML = '';
+
+            if (currentTab === 'candidates') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" class="form-control" id="f-name" value="${record ? record.full_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" class="form-control" id="f-email" value="${record ? record.email : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" class="form-control" id="f-phone" value="${record ? record.phone : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Qualification</label>
+                        <input type="text" class="form-control" id="f-qual" value="${record ? record.qualification : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Skills (comma separated)</label>
+                        <input type="text" class="form-control" id="f-skills" value="${record ? record.skills : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Experience (Years)</label>
+                        <input type="number" class="form-control" id="f-exp" value="${record ? record.experience : '0'}" min="0" required>
+                    </div>
+                    ${!record ? `
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" class="form-control" id="f-pass" value="cand123" required>
+                    </div>` : ''}
+                `;
+            }
+            
+            else if (currentTab === 'employers') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" class="form-control" id="f-company" value="${record ? record.company_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>HR Contact Name</label>
+                        <input type="text" class="form-control" id="f-hr" value="${record ? record.hr_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Corporate Email</label>
+                        <input type="email" class="form-control" id="f-email" value="${record ? record.email : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>HR Phone Number</label>
+                        <input type="text" class="form-control" id="f-phone" value="${record ? record.phone : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Corporate Location</label>
+                        <input type="text" class="form-control" id="f-loc" value="${record ? record.location : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Industry</label>
+                        <input type="text" class="form-control" id="f-ind" value="${record ? record.industry : ''}" required>
+                    </div>
+                    ${!record ? `
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" class="form-control" id="f-pass" value="employer123" required>
+                    </div>` : ''}
+                `;
+            }
+            
+            else if (currentTab === 'jobs') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Job Title</label>
+                        <input type="text" class="form-control" id="f-title" value="${record ? record.job_title : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" class="form-control" id="f-company" value="${record ? record.company_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <input type="text" class="form-control" id="f-loc" value="${record ? record.location : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Job Type</label>
+                        <select class="form-control" id="f-type" required>
+                            <option value="Full Time" ${record && record.job_type === 'Full Time' ? 'selected' : ''}>Full Time</option>
+                            <option value="Part Time" ${record && record.job_type === 'Part Time' ? 'selected' : ''}>Part Time</option>
+                            <option value="Internship" ${record && record.job_type === 'Internship' ? 'selected' : ''}>Internship</option>
+                            <option value="Remote" ${record && record.job_type === 'Remote' ? 'selected' : ''}>Remote</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Required Experience (Years)</label>
+                        <input type="number" class="form-control" id="f-exp" value="${record ? record.experience_required : '0'}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Annual Salary (₹/Yr)</label>
+                        <input type="number" class="form-control" id="f-salary" value="${record ? record.salary : '0'}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Application Deadline</label>
+                        <input type="date" class="form-control" id="f-date" value="${record ? record.last_date : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Job Description</label>
+                        <textarea class="form-control" id="f-desc" required>${record ? record.description : ''}</textarea>
+                    </div>
+                `;
+            }
+            
+            else if (currentTab === 'applications') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Candidate ID</label>
+                        <input type="number" class="form-control" id="f-candidate-id" value="${record ? record.candidate_id : '101'}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Candidate Name</label>
+                        <input type="text" class="form-control" id="f-candidate-name" value="${record ? record.candidate_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" class="form-control" id="f-company" value="${record ? record.company_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Job Title</label>
+                        <input type="text" class="form-control" id="f-title" value="${record ? record.job_title : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Applied Date</label>
+                        <input type="date" class="form-control" id="f-date" value="${record ? record.applied_date : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Resume File Name</label>
+                        <input type="text" class="form-control" id="f-resume" value="${record ? record.resume : 'default_resume.pdf'}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Application Status</label>
+                        <select class="form-control" id="f-status" required>
+                            <option value="Applied" ${record && record.application_status === 'Applied' ? 'selected' : ''}>Applied</option>
+                            <option value="Shortlisted" ${record && record.application_status === 'Shortlisted' ? 'selected' : ''}>Shortlisted</option>
+                            <option value="Interview Scheduled" ${record && record.application_status === 'Interview Scheduled' ? 'selected' : ''}>Interview Scheduled</option>
+                            <option value="Selected" ${record && record.application_status === 'Selected' ? 'selected' : ''}>Selected</option>
+                            <option value="Rejected" ${record && record.application_status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                        </select>
+                    </div>
+                `;
+            }
+            
+            else if (currentTab === 'interviews') {
+                fieldsHTML = `
+                    <div class="form-group">
+                        <label>Candidate Name</label>
+                        <input type="text" class="form-control" id="f-candidate-name" value="${record ? record.candidate_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" class="form-control" id="f-company" value="${record ? record.company_name : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Date</label>
+                        <input type="date" class="form-control" id="f-date" value="${record ? record.interview_date : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Time</label>
+                        <input type="time" class="form-control" id="f-time" value="${record ? record.interview_time : ''}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Mode</label>
+                        <select class="form-control" id="f-mode" required>
+                            <option value="Online" ${record && record.interview_mode === 'Online' ? 'selected' : ''}>Online</option>
+                            <option value="Offline" ${record && record.interview_mode === 'Offline' ? 'selected' : ''}>Offline</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Status</label>
+                        <select class="form-control" id="f-status" required>
+                            <option value="Scheduled" ${record && record.interview_status === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                            <option value="Completed" ${record && record.interview_status === 'Completed' ? 'selected' : ''}>Completed</option>
+                            <option value="Selected" ${record && record.interview_status === 'Selected' ? 'selected' : ''}>Selected</option>
+                            <option value="Rejected" ${record && record.interview_status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                        </select>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = fieldsHTML;
+        }
+
+        async function handleAdminSubmit(e) {
+            e.preventDefault();
+            const action = document.getElementById('form-action').value;
+            const id = document.getElementById('form-record-id').value;
+
+            // Gather payload based on active directory
+            let payload = {};
+            
+            if (currentTab === 'candidates') {
+                payload = {
+                    full_name: document.getElementById('f-name').value,
+                    email: document.getElementById('f-email').value,
+                    phone: document.getElementById('f-phone').value,
+                    qualification: document.getElementById('f-qual').value,
+                    skills: document.getElementById('f-skills').value,
+                    experience: document.getElementById('f-exp').value
+                };
+                if (action === 'create') {
+                    payload.password = document.getElementById('f-pass').value;
+                }
+            }
+            
+            else if (currentTab === 'employers') {
+                payload = {
+                    company_name: document.getElementById('f-company').value,
+                    hr_name: document.getElementById('f-hr').value,
+                    email: document.getElementById('f-email').value,
+                    phone: document.getElementById('f-phone').value,
+                    location: document.getElementById('f-loc').value,
+                    industry: document.getElementById('f-ind').value
+                };
+                if (action === 'create') {
+                    payload.password = document.getElementById('f-pass').value;
+                }
+            }
+            
+            else if (currentTab === 'jobs') {
+                payload = {
+                    job_title: document.getElementById('f-title').value,
+                    company_name: document.getElementById('f-company').value,
+                    location: document.getElementById('f-loc').value,
+                    job_type: document.getElementById('f-type').value,
+                    experience_required: document.getElementById('f-exp').value,
+                    salary: document.getElementById('f-salary').value,
+                    last_date: document.getElementById('f-date').value,
+                    description: document.getElementById('f-desc').value
+                };
+            }
+            
+            else if (currentTab === 'applications') {
+                payload = {
+                    candidate_id: document.getElementById('f-candidate-id').value,
+                    candidate_name: document.getElementById('f-candidate-name').value,
+                    company_name: document.getElementById('f-company').value,
+                    job_title: document.getElementById('f-title').value,
+                    applied_date: document.getElementById('f-date').value,
+                    resume: document.getElementById('f-resume').value,
+                    application_status: document.getElementById('f-status').value
+                };
+            }
+            
+            else if (currentTab === 'interviews') {
+                payload = {
+                    candidate_name: document.getElementById('f-candidate-name').value,
+                    company_name: document.getElementById('f-company').value,
+                    interview_date: document.getElementById('f-date').value,
+                    interview_time: document.getElementById('f-time').value,
+                    interview_mode: document.getElementById('f-mode').value,
+                    interview_status: document.getElementById('f-status').value
+                };
+            }
+
+            // Call APIs
+            let url = `/${currentTab}/`;
+            let method = 'POST';
+            if (action === 'edit') {
+                url += `update/${id}/`;
+                method = 'PUT';
+            } else {
+                url += 'add/';
+            }
+
+            try {
+                // If creating application with file, we need form-data. But for admin, simple JSON is fine since we support default_resume
+                await apiFetch(url, {
+                    method: method,
+                    body: JSON.stringify(payload)
+                });
+                showToast(`Record ${action === 'create' ? 'created' : 'updated'} successfully!`, 'success');
+                closeModal('admin-modal');
+                refreshCounts();
+                loadActiveTabGrid();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function deleteRecord(id) {
+            if (!confirm(`Are you sure you want to delete this ${currentTab.slice(0, -1)} entry? This action is permanent.`)) return;
+
+            try {
+                await apiFetch(`/${currentTab}/delete/${id}/`, { method: 'DELETE' });
+                showToast('Record deleted successfully', 'success');
+                refreshCounts();
+                loadActiveTabGrid();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

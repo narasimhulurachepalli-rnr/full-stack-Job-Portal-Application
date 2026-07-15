@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="auth-container glass-card" id="login-container">
+            <div class="page-header" style="margin-bottom: 20px;">
+                <h1>Welcome Back</h1>
+                <p>Select your role to sign in to your dashboard</p>
+            </div>
+
+            <div class="tab-nav">
+                <button class="tab-btn active" onclick="switchLoginTab('candidate')">Candidate</button>
+                <button class="tab-btn" onclick="switchLoginTab('employer')">Employer</button>
+                <button class="tab-btn" onclick="switchLoginTab('admin')">Administrator</button>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <!-- Target role hidden input -->
+                <input type="hidden" id="login-role" value="candidate">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" class="form-control" id="email" placeholder="name@company.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" class="form-control" id="password" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Sign In</button>
+            </form>
+
+            <div style="text-align: center; margin-top: 20px;" id="register-redirect">
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Don't have an account? <a href="register.html" style="color: var(--accent-hover); font-weight: 500;">Register here</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        let currentTab = 'candidate';
+
+        function switchLoginTab(role) {
+            currentTab = role;
+            document.getElementById('login-role').value = role;
+            
+            // Toggle active classes on buttons
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            tabButtons.forEach(btn => {
+                if (btn.innerText.toLowerCase().includes(role)) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // Update placeholder/text for Admin vs normal
+            const redirectDiv = document.getElementById('register-redirect');
+            if (role === 'admin') {
+                document.getElementById('email').placeholder = 'admin@jobportal.com';
+                redirectDiv.style.display = 'none';
+            } else {
+                document.getElementById('email').placeholder = 'name@company.com';
+                redirectDiv.style.display = 'block';
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const role = document.getElementById('login-role').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            let endpoint = '';
+            if (role === 'candidate') {
+                endpoint = '/candidates/login/';
+            } else if (role === 'employer') {
+                endpoint = '/employers/login/';
+            } else if (role === 'admin') {
+                endpoint = '/admin/login/';
+            }
+
+            try {
+                const response = await apiFetch(endpoint, {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password })
+                });
+
+                showToast(response.message || 'Login successful!', 'success');
+                
+                // Save user details to localStorage
+                if (role === 'admin') {
+                    saveLoginSession('admin', { email: email });
+                } else {
+                    saveLoginSession(role, response.user);
+                }
+
+                // Redirect based on role
+                setTimeout(() => {
+                    if (role === 'candidate') {
+                        window.location.href = 'candidate_dashboard.html';
+                    } else if (role === 'employer') {
+                        window.location.href = 'employer_dashboard.html';
+                    } else if (role === 'admin') {
+                        window.location.href = 'admin_dashboard.html';
+                    }
+                }, 1000);
+
+            } catch(err) {
+                showToast(err.message || 'Invalid credentials. Please try again.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

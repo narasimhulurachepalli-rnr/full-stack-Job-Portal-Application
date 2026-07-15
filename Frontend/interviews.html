@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interviews Calendar | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header" style="margin-bottom: 30px;">
+            <h1>Coordinated Interviews Calendar</h1>
+            <p>Track your upcoming calls, tech rounds, and corporate panels</p>
+        </div>
+
+        <div class="dashboard-layout" style="grid-template-columns: 1fr 1fr;">
+            <!-- Calendar Component -->
+            <section class="glass-card">
+                <div class="calendar-header">
+                    <button class="btn btn-secondary" onclick="prevMonth()">◀</button>
+                    <h2 id="calendar-month-year" style="font-family: var(--font-heading);">July 2026</h2>
+                    <button class="btn btn-secondary" onclick="nextMonth()">▶</button>
+                </div>
+                
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- Day Labels (Sun-Sat) -->
+                    <div class="calendar-day-label">Sun</div>
+                    <div class="calendar-day-label">Mon</div>
+                    <div class="calendar-day-label">Tue</div>
+                    <div class="calendar-day-label">Wed</div>
+                    <div class="calendar-day-label">Thu</div>
+                    <div class="calendar-day-label">Fri</div>
+                    <div class="calendar-day-label">Sat</div>
+                    <!-- Day Cells rendered by JS -->
+                </div>
+            </section>
+
+            <!-- Interviews list panel -->
+            <section class="glass-card" style="display: flex; flex-direction: column; gap: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 12px;">
+                    <h2 id="details-title">Interviews Schedule</h2>
+                    <button class="btn btn-primary btn-sm" id="schedule-interview-btn" onclick="openScheduleModal()" style="display: none;">Schedule New</button>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 16px;" id="interviews-list-container">
+                    <p style="color: var(--text-secondary); text-align: center;">Select a day on the calendar or load all interviews.</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Schedule Interview Modal -->
+    <div class="modal" id="schedule-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3>Schedule Candidate Interview</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="schedule-form" onsubmit="handleScheduleInterview(event)">
+                <div class="form-group">
+                    <label>Candidate Name (Matches candidate profile name)</label>
+                    <input type="text" class="form-control" id="sched-candidate-name" placeholder="Rahul Sharma" required>
+                </div>
+                <div class="form-group" id="sched-company-group">
+                    <label>Company Name</label>
+                    <input type="text" class="form-control" id="sched-company-name" placeholder="Infosys" required>
+                </div>
+                <div class="form-group">
+                    <label>Interview Date</label>
+                    <input type="date" class="form-control" id="sched-date" required>
+                </div>
+                <div class="form-group">
+                    <label>Interview Time</label>
+                    <input type="time" class="form-control" id="sched-time" required>
+                </div>
+                <div class="form-group">
+                    <label>Interview Mode</label>
+                    <select class="form-control" id="sched-mode" required>
+                        <option value="Online">Online</option>
+                        <option value="Offline">Offline</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Schedule Interview</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const { role, user } = getLoginSession();
+        let currentDate = new Date(2026, 6, 15); // Set to default matching sample data timeline (July 2026)
+        let interviews = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!role) {
+                showToast('Please log in to view interviews', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1000);
+                return;
+            }
+
+            // Employers and Admins can schedule interviews
+            if (role === 'employer' || role === 'admin') {
+                document.getElementById('schedule-interview-btn').style.display = 'inline-flex';
+                if (role === 'employer') {
+                    document.getElementById('sched-company-name').value = user.company_name;
+                    document.getElementById('sched-company-group').style.display = 'none';
+                }
+            }
+
+            loadInterviews();
+        });
+
+        async function loadInterviews() {
+            let endpoint = '/interviews/';
+            if (role === 'candidate') {
+                endpoint += `?candidate_id=${user.candidate_id}`;
+            } else if (role === 'employer') {
+                endpoint += `?company_name=${user.company_name}`;
+            }
+
+            try {
+                interviews = await apiFetch(endpoint);
+                renderCalendar();
+                renderAllInterviewsList();
+            } catch(e) {
+                showToast('Failed to retrieve interviews list', 'error');
+            }
+        }
+
+        // --- CALENDAR WIDGET LOGIC ---
+
+        function prevMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            document.getElementById('calendar-month-year').innerText = `${monthNames[month]} ${year}`;
+
+            const grid = document.getElementById('calendar-grid');
+            
+            // Remove previous days (keeping sun-sat header days)
+            const days = grid.querySelectorAll('.calendar-day, .calendar-day.empty');
+            days.forEach(d => d.remove());
+
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+
+            // Add blank spaces for previous month overflow
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-day empty';
+                grid.appendChild(emptyCell);
+            }
+
+            // Populate current month cells
+            for (let day = 1; day <= lastDay; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day';
+                
+                // Highlight today's date if match
+                const cellDateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const todayStr = new Date().toISOString().split('T')[0];
+                if (cellDateStr === todayStr) {
+                    cell.classList.add('today');
+                }
+
+                cell.innerHTML = `<span>${day}</span>`;
+
+                // Check for interviews on this date
+                const dayInterviews = interviews.filter(int => int.interview_date === cellDateStr);
+                if (dayInterviews.length > 0) {
+                    const dotContainer = document.createElement('div');
+                    dotContainer.style.display = 'flex';
+                    dotContainer.style.gap = '4px';
+                    
+                    dayInterviews.forEach(int => {
+                        const dot = document.createElement('div');
+                        dot.className = `calendar-event-dot ${int.interview_mode.toLowerCase()}`;
+                        dotContainer.appendChild(dot);
+                    });
+                    cell.appendChild(dotContainer);
+                }
+
+                cell.addEventListener('click', () => {
+                    renderInterviewsForDay(cellDateStr, day);
+                });
+
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderAllInterviewsList() {
+            document.getElementById('details-title').innerText = "All Scheduled Interviews";
+            const container = document.getElementById('interviews-list-container');
+            
+            if (interviews.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-secondary); text-align: center; padding: 20px;">No scheduled interviews found.</p>`;
+                return;
+            }
+
+            container.innerHTML = interviews.map(int => renderInterviewHTMLCard(int)).join('');
+        }
+
+        function renderInterviewsForDay(dateStr, dayNum) {
+            const dateInterviews = interviews.filter(int => int.interview_date === dateStr);
+            document.getElementById('details-title').innerText = `Interviews: ${dayNum} ${document.getElementById('calendar-month-year').innerText}`;
+            const container = document.getElementById('interviews-list-container');
+
+            if (dateInterviews.length === 0) {
+                container.innerHTML = `
+                    <p style="color: var(--text-secondary); text-align: center; padding: 20px;">No interviews scheduled for this date.</p>
+                    <button class="btn btn-secondary btn-sm" onclick="renderAllInterviewsList()" style="width: 100%;">View All Interviews</button>
+                `;
+                return;
+            }
+
+            container.innerHTML = dateInterviews.map(int => renderInterviewHTMLCard(int)).join('') + `
+                <button class="btn btn-secondary btn-sm" onclick="renderAllInterviewsList()" style="width: 100%; margin-top: 10px;">Show All</button>
+            `;
+        }
+
+        function renderInterviewHTMLCard(int) {
+            let statusBadge = 'badge-applied';
+            if (int.interview_status === 'Scheduled') statusBadge = 'badge-scheduled';
+            if (int.interview_status === 'Completed') statusBadge = 'badge-shortlisted';
+            if (int.interview_status === 'Selected') statusBadge = 'badge-selected';
+            if (int.interview_status === 'Rejected') statusBadge = 'badge-rejected';
+
+            let modeBadge = int.interview_mode === 'Online' ? 'badge-applied' : 'badge-shortlisted';
+
+            // Show additional updates buttons for employers or admins
+            let actionButtons = '';
+            if (role === 'employer' || role === 'admin') {
+                actionButtons = `
+                    <div style="display: flex; gap: 8px; margin-top: 12px; border-top: 1px solid var(--glass-border); padding-top: 8px;">
+                        <button class="btn btn-primary" style="padding: 4px 10px; font-size: 0.8rem;" onclick="updateInterviewStatus(${int.interview_id}, 'Selected')">Select</button>
+                        <button class="btn btn-danger" style="padding: 4px 10px; font-size: 0.8rem;" onclick="updateInterviewStatus(${int.interview_id}, 'Rejected')">Reject</button>
+                        <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" onclick="updateInterviewStatus(${int.interview_id}, 'Completed')">Complete</button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="glass-card" style="padding: 16px; border-left: 4px solid var(--accent);">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h4 style="font-size: 1.1rem; margin-bottom: 4px;">Candidate: ${int.candidate_name}</h4>
+                            <p style="color: var(--accent-hover); font-weight: 500; font-size: 0.9rem;">Company: ${int.company_name}</p>
+                        </div>
+                        <span class="badge ${statusBadge}">${int.interview_status}</span>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 0.85rem; color: var(--text-secondary);">
+                        <span>📅 Date: ${int.interview_date}</span>
+                        <span>⏰ Time: ${int.interview_time}</span>
+                        <span>💻 Mode: <span class="badge ${modeBadge}" style="padding: 2px 6px; font-size: 0.7rem;">${int.interview_mode}</span></span>
+                    </div>
+                    ${actionButtons}
+                </div>
+            `;
+        }
+
+        // --- MUTATION LOGIC ---
+
+        function openScheduleModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('sched-date').value = today;
+            openModal('schedule-modal');
+        }
+
+        async function handleScheduleInterview(e) {
+            e.preventDefault();
+            const payload = {
+                candidate_name: document.getElementById('sched-candidate-name').value,
+                company_name: role === 'employer' ? user.company_name : document.getElementById('sched-company-name').value,
+                interview_date: document.getElementById('sched-date').value,
+                interview_time: document.getElementById('sched-time').value,
+                interview_mode: document.getElementById('sched-mode').value,
+                interview_status: 'Scheduled'
+            };
+
+            try {
+                await apiFetch('/interviews/add/', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                showToast('Interview scheduled successfully!', 'success');
+                closeModal('schedule-modal');
+                loadInterviews();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function updateInterviewStatus(id, newStatus) {
+            try {
+                await apiFetch(`/interviews/update/${id}/`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ interview_status: newStatus })
+                });
+                showToast(`Interview status set to ${newStatus}`, 'success');
+                loadInterviews();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

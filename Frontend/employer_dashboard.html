@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employer Dashboard | TalentSphere</title>
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="app-navbar">
+        <a href="index.html" class="nav-brand" id="logo-link">
+            <span class="company-logo" style="width: 32px; height: 32px; margin-bottom: 0; font-size: 1rem;">T</span>
+            TalentSphere
+        </a>
+        <ul class="nav-links" id="nav-menu-links"></ul>
+        <div class="nav-auth" id="nav-auth-buttons"></div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header" style="text-align: left; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1>Employer Command Center</h1>
+                <p>Manage job posts, review incoming candidates, and configure schedules</p>
+            </div>
+            <button class="btn btn-primary" onclick="openPostJobModal()">➕ Post A Job</button>
+        </div>
+
+        <div class="dashboard-layout">
+            <!-- Sidebar Panel: Corporate profile -->
+            <aside class="sidebar glass-card" style="display: flex; flex-direction: column; gap: 20px;">
+                <div class="profile-card" style="flex-direction: column; text-align: center;">
+                    <div class="profile-avatar" id="emp-avatar">C</div>
+                    <div class="profile-info">
+                        <h3 id="emp-display-company">Company Name</h3>
+                        <p id="emp-display-industry" style="color: var(--accent-hover); font-size: 0.9rem;">Information Technology</p>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--glass-border); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
+                    <div>
+                        <strong style="color: var(--text-secondary);">HR Contact:</strong>
+                        <p id="emp-display-hr">Priya Reddy</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Corporate Email:</strong>
+                        <p id="emp-display-email">hr@company.com</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Phone:</strong>
+                        <p id="emp-display-phone">9988776655</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Location:</strong>
+                        <p id="emp-display-loc">Bangalore, India</p>
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" style="width: 100%; margin-top: 10px;" onclick="openEditCompanyModal()">Edit Company Details</button>
+            </aside>
+
+            <!-- Main Sections -->
+            <main class="dashboard-content">
+                <!-- Section 1: Posted Jobs -->
+                <section class="glass-card">
+                    <h2 class="section-title" style="font-size: 1.4rem; margin-bottom: 16px;">My Job Openings</h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Job ID</th>
+                                    <th>Title</th>
+                                    <th>Location</th>
+                                    <th>Salary</th>
+                                    <th>Last Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="posted-jobs-list">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: var(--text-secondary);">No active job openings found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Section 2: Applicants Grid -->
+                <section class="glass-card">
+                    <h2 class="section-title" style="font-size: 1.4rem; margin-bottom: 16px;">
+                        <span>Pending Job Applicants</span>
+                        <a href="applications.html" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;">Open Applicant Board</a>
+                    </h2>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Applied Job</th>
+                                    <th>Applied Date</th>
+                                    <th>Resume</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="received-apps-list">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: var(--text-secondary);">No applicants found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Post Job Modal -->
+    <div class="modal" id="post-job-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3>Post A New Job Opening</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="post-job-form" onsubmit="handlePostJob(event)">
+                <div class="form-group">
+                    <label>Job Title</label>
+                    <input type="text" class="form-control" id="post-title" placeholder="Python Full Stack Developer" required>
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" class="form-control" id="post-loc" placeholder="Bangalore / Remote" required>
+                </div>
+                <div class="form-group">
+                    <label>Job Type</label>
+                    <select class="form-control" id="post-type" required>
+                        <option value="Full Time">Full Time</option>
+                        <option value="Part Time">Part Time</option>
+                        <option value="Internship">Internship</option>
+                        <option value="Remote">Remote</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Required Experience (Years)</label>
+                    <input type="number" class="form-control" id="post-exp" placeholder="2" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Annual Salary (₹/Yr)</label>
+                    <input type="number" class="form-control" id="post-salary" placeholder="800000" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Last Date to Apply</label>
+                    <input type="date" class="form-control" id="post-date" required>
+                </div>
+                <div class="form-group">
+                    <label>Job Description</label>
+                    <textarea class="form-control" id="post-desc" placeholder="Provide a detailed description of skills and requirements..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Publish Job Listing</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Corporate Profile Modal -->
+    <div class="modal" id="edit-corp-modal">
+        <div class="glass-card modal-content">
+            <div class="modal-header">
+                <h3>Edit Corporate Information</h3>
+                <span class="close-modal" data-close-modal>&times;</span>
+            </div>
+            <form id="edit-corp-form" onsubmit="handleUpdateCompany(event)">
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" class="form-control" id="edit-emp-name" required>
+                </div>
+                <div class="form-group">
+                    <label>HR Contact Name</label>
+                    <input type="text" class="form-control" id="edit-emp-hr" required>
+                </div>
+                <div class="form-group">
+                    <label>HR Phone Number</label>
+                    <input type="tel" class="form-control" id="edit-emp-phone" required>
+                </div>
+                <div class="form-group">
+                    <label>Corporate Location</label>
+                    <input type="text" class="form-control" id="edit-emp-loc" required>
+                </div>
+                <div class="form-group">
+                    <label>Industry</label>
+                    <input type="text" class="form-control" id="edit-emp-ind" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Update Corporate Details</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        const { role, user } = getLoginSession();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!role || role !== 'employer') {
+                showToast('Access denied. Employer credentials required.', 'error');
+                setTimeout(() => { window.location.href = 'login.html'; }, 1000);
+                return;
+            }
+
+            renderCorporateInfo();
+            loadPostedJobs();
+            loadReceivedApplications();
+        });
+
+        function renderCorporateInfo() {
+            document.getElementById('emp-avatar').innerText = user.company_name.charAt(0).toUpperCase();
+            document.getElementById('emp-display-company').innerText = user.company_name;
+            document.getElementById('emp-display-industry').innerText = user.industry || 'Information Technology';
+            document.getElementById('emp-display-hr').innerText = user.hr_name;
+            document.getElementById('emp-display-email').innerText = user.email;
+            document.getElementById('emp-display-phone').innerText = user.phone;
+            document.getElementById('emp-display-loc').innerText = user.location;
+        }
+
+        async function loadPostedJobs() {
+            try {
+                // Filter jobs posted by this company
+                const jobs = await apiFetch(`/jobs/?company_name=${encodeURIComponent(user.company_name)}`);
+                const tbody = document.getElementById('posted-jobs-list');
+                
+                if (jobs.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">No job listings published.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = jobs.map(job => `
+                    <tr>
+                        <td>#${job.job_id}</td>
+                        <td><strong>${job.job_title}</strong></td>
+                        <td>${job.location}</td>
+                        <td>₹${job.salary.toLocaleString('en-IN')}</td>
+                        <td>${job.last_date}</td>
+                        <td>
+                            <button class="btn btn-danger btn-sm" style="padding: 4px 8px; font-size: 0.8rem;" onclick="deleteJob(${job.job_id})">🗑️ Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        async function loadReceivedApplications() {
+            try {
+                // Filter applications for this company
+                const apps = await apiFetch(`/applications/?company_name=${encodeURIComponent(user.company_name)}`);
+                const tbody = document.getElementById('received-apps-list');
+                
+                const pending = apps.filter(a => a.application_status !== 'Selected' && a.application_status !== 'Rejected');
+                if (pending.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">No pending applicants currently.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = pending.map(app => {
+                    const resumeUrl = `${API_BASE_URL}/applications/download/${app.application_id}/`;
+                    
+                    let badgeClass = 'badge-applied';
+                    if (app.application_status === 'Shortlisted') badgeClass = 'badge-shortlisted';
+                    if (app.application_status === 'Interview Scheduled') badgeClass = 'badge-scheduled';
+
+                    return `
+                        <tr>
+                            <td><strong>${app.candidate_name}</strong></td>
+                            <td>${app.job_title}</td>
+                            <td>${app.applied_date}</td>
+                            <td><a href="${resumeUrl}" target="_blank" style="color: var(--accent-hover);">📄 Download</a></td>
+                            <td><span class="badge ${badgeClass}">${app.application_status}</span></td>
+                            <td>
+                                <a href="applications.html" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem;">Manage</a>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function openPostJobModal() {
+            const dateStr = new Date();
+            dateStr.setDate(dateStr.getDate() + 30); // default last date to 30 days out
+            document.getElementById('post-date').value = dateStr.toISOString().split('T')[0];
+            openModal('post-job-modal');
+        }
+
+        async function handlePostJob(e) {
+            e.preventDefault();
+            const payload = {
+                job_title: document.getElementById('post-title').value,
+                company_name: user.company_name,
+                location: document.getElementById('post-loc').value,
+                job_type: document.getElementById('post-type').value,
+                experience_required: document.getElementById('post-exp').value,
+                salary: document.getElementById('post-salary').value,
+                last_date: document.getElementById('post-date').value,
+                description: document.getElementById('post-desc').value
+            };
+
+            try {
+                await apiFetch('/jobs/add/', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                showToast('Job opening published successfully!', 'success');
+                closeModal('post-job-modal');
+                
+                // Clear inputs
+                document.getElementById('post-title').value = '';
+                document.getElementById('post-desc').value = '';
+                
+                loadPostedJobs();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function deleteJob(id) {
+            if (!confirm('Are you sure you want to remove this job vacancy? This will remove the listing from search.')) return;
+            try {
+                await apiFetch(`/jobs/delete/${id}/`, { method: 'DELETE' });
+                showToast('Job listing removed successfully', 'success');
+                loadPostedJobs();
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function openEditCompanyModal() {
+            document.getElementById('edit-emp-name').value = user.company_name;
+            document.getElementById('edit-emp-hr').value = user.hr_name;
+            document.getElementById('edit-emp-phone').value = user.phone;
+            document.getElementById('edit-emp-loc').value = user.location;
+            document.getElementById('edit-emp-ind').value = user.industry || '';
+            openModal('edit-corp-modal');
+        }
+
+        async function handleUpdateCompany(e) {
+            e.preventDefault();
+            const payload = {
+                company_name: document.getElementById('edit-emp-name').value,
+                hr_name: document.getElementById('edit-emp-hr').value,
+                phone: document.getElementById('edit-emp-phone').value,
+                location: document.getElementById('edit-emp-loc').value,
+                industry: document.getElementById('edit-emp-ind').value
+            };
+
+            try {
+                const updated = await apiFetch(`/employers/update/${user.employer_id}/`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                showToast('Corporate profile updated successfully!', 'success');
+                closeModal('edit-corp-modal');
+                
+                // Update local storage session
+                saveLoginSession('employer', updated);
+                
+                // Reload updates
+                setTimeout(() => { window.location.reload(); }, 800);
+            } catch(err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
